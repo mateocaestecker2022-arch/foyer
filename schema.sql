@@ -183,3 +183,100 @@ begin
     end if;
   end loop;
 end $$;
+
+-- ── Rappels de l'agenda, la veille ─────────────────────────────
+-- Un abonnement par téléphone. Envoi : rappels/envoyer.mjs, lancé par GitHub Actions.
+create table if not exists public.foyer_abonnements (
+  endpoint text primary key check (length(endpoint) <= 1000 and endpoint ~
+    '^https://(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9.-]+\.notify\.windows\.com)/'),
+  user_id uuid not null references public.foyer_membres(user_id) on delete cascade,
+  p256dh text not null check (length(p256dh) <= 200),
+  auth text not null check (length(auth) <= 100),
+  cree_le timestamptz not null default now()
+);
+create index if not exists foyer_abonnements_user on public.foyer_abonnements(user_id);
+
+-- Ce qui est déjà parti, pour ne jamais prévenir deux fois.
+create table if not exists public.foyer_rappels (
+  endpoint text not null references public.foyer_abonnements(endpoint) on delete cascade,
+  evenement uuid not null references public.foyer_evenements(id) on delete cascade,
+  jour date not null,
+  primary key (endpoint, evenement, jour)
+);
+create index if not exists foyer_rappels_evenement on public.foyer_rappels(evenement);
+
+-- Empreinte SHA-256 du secret de l'expéditeur. Le secret lui-même n'est que dans GitHub.
+create table if not exists public.foyer_secret (empreinte bytea primary key);
+
+alter table public.foyer_abonnements enable row level security;
+alter table public.foyer_rappels enable row level security;
+alter table public.foyer_secret enable row level security;
+revoke all on public.foyer_abonnements, public.foyer_rappels, public.foyer_secret from anon, authenticated;
+
+create or replace function public.foyer_abonner(p_endpoint text, p_p256dh text, p_auth text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if public.foyer_mien() is null then raise exception 'Aucun foyer'; end if;
+  insert into public.foyer_abonnements(endpoint, user_id, p256dh, auth)
+    values (p_endpoint, auth.uid(), p_p256dh, p_auth)
+    on conflict (endpoint) do update set user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth;
+end $$;
+
+create or replace function public.foyer_desabonner(p_endpoint text) returns void
+language sql security definer set search_path = '' as $$
+  delete from public.foyer_abonnements where endpoint = p_endpoint and user_id = auth.uid()
+$$;
+
+-- Même règle que tombe() dans app.js : le 31 tombe le 30 en avril.
+create or replace function public.foyer_tombe(p_debut date, p_repetition text, p_jour date) returns boolean
+language sql immutable set search_path = '' as $$
+  select case
+    when p_jour < p_debut then false
+    when p_jour = p_debut then true
+    when p_repetition = 'semaine' then (p_jour - p_debut) % 7 = 0
+    when p_repetition in ('mois', 'annee') then
+      extract(day from p_jour) = least(extract(day from p_debut),
+        extract(day from date_trunc('month', p_jour::timestamp) + interval '1 month - 1 day'))
+      and (p_repetition = 'mois' or extract(month from p_jour) = extract(month from p_debut))
+    else false end
+$$;
+
+create or replace function public.foyer_rappels_a_envoyer(p_secret text)
+returns table (endpoint text, p256dh text, auth text, evenement uuid, titre text, jour date, heure time)
+language plpgsql security definer set search_path = '' as $$
+declare v_jour date := (now() at time zone 'Europe/Paris')::date + 1;
+begin
+  if not exists (select 1 from public.foyer_secret s where s.empreinte = sha256(convert_to(p_secret, 'UTF8')))
+    then raise exception 'Accès refusé'; end if;
+  return query
+    select a.endpoint, a.p256dh, a.auth, e.id, e.titre, v_jour, e.heure
+      from public.foyer_abonnements a
+      join public.foyer_membres m on m.user_id = a.user_id
+      join public.foyer_evenements e on e.foyer_id = m.foyer_id
+     where public.foyer_tombe(e.jour, e.repetition, v_jour)
+       and not exists (select 1 from public.foyer_rappels r
+                       where r.endpoint = a.endpoint and r.evenement = e.id and r.jour = v_jour)
+     order by a.endpoint, e.heure nulls first, e.titre;
+end $$;
+
+-- p_envoyes : [{endpoint, evenement, jour}] ; p_morts : téléphones qui n'existent plus.
+create or replace function public.foyer_rappels_bilan(p_secret text, p_envoyes jsonb, p_morts text[]) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from public.foyer_secret s where s.empreinte = sha256(convert_to(p_secret, 'UTF8')))
+    then raise exception 'Accès refusé'; end if;
+  insert into public.foyer_rappels(endpoint, evenement, jour)
+    select x.endpoint, x.evenement, x.jour
+      from jsonb_to_recordset(p_envoyes) as x(endpoint text, evenement uuid, jour date)
+      join public.foyer_abonnements a on a.endpoint = x.endpoint
+      join public.foyer_evenements e on e.id = x.evenement
+    on conflict do nothing;
+  delete from public.foyer_abonnements a where a.endpoint = any(p_morts);
+  delete from public.foyer_rappels r where r.jour < current_date - 7;
+end $$;
+
+revoke execute on function public.foyer_abonner(text,text,text), public.foyer_desabonner(text),
+  public.foyer_tombe(date,text,date), public.foyer_rappels_a_envoyer(text),
+  public.foyer_rappels_bilan(text,jsonb,text[]) from public, anon, authenticated;
+grant execute on function public.foyer_abonner(text,text,text), public.foyer_desabonner(text) to authenticated;
+grant execute on function public.foyer_rappels_a_envoyer(text), public.foyer_rappels_bilan(text,jsonb,text[]) to anon;

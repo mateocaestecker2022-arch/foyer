@@ -1,0 +1,31 @@
+name: Rappels de l'agenda
+# Heures UTC. Premier passage à 17 h 17 (hiver) ou 18 h 17 (été) à Paris ;
+# les suivants rattrapent un raté et les événements ajoutés dans la soirée, sans doublon.
+on:
+  schedule:
+    - cron: '17 16,17,19 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: rappels
+jobs:
+  envoyer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm ci --omit=dev --ignore-scripts
+      - run: node rappels/envoyer.mjs
+        env:
+          VAPID_PRIVEE: ${{ secrets.VAPID_PRIVEE }}
+          RAPPELS_SECRET: ${{ secrets.RAPPELS_SECRET }}
+      # GitHub coupe les tâches planifiées après 60 jours sans activité : la réactiver remet le compteur à zéro.
+      - if: always()
+        run: gh workflow enable rappels.yml --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}

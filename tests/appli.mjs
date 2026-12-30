@@ -22,6 +22,13 @@ const faux = uid => `(() => {
     auth: { getSession: async () => ({ data: { session: s } }), onAuthStateChange: f => { cb = f; f('INITIAL_SESSION', s) },
       signInWithPassword: async () => { s = { user: { id: '${uid}' } }; cb('SIGNED_IN', s); return { data: {}, error: null } },
       signOut: async () => { s = null; cb('SIGNED_OUT', null); return { error: null } } } }) };
+  let abo = null; window.__notifs = [];
+  const reg = { showNotification: async t => window.__notifs.push(t), pushManager: { getSubscription: async () => abo,
+    subscribe: async o => abo = { endpoint: 'https://fcm.googleapis.com/${uid}', taille: o.applicationServerKey.length,
+      toJSON() { return { endpoint: this.endpoint, keys: { p256dh: 'p', auth: 'a' } } }, unsubscribe: async () => (abo = null, true) } } };
+  Object.defineProperty(navigator, 'serviceWorker', { value: { register: async () => reg, ready: Promise.resolve(reg) } });
+  window.__abo = () => abo; window.PushManager = class {};
+  window.Notification = { permission: 'granted', requestPermission: async () => 'granted' };
   window.SpeechRecognition = class { start() { setTimeout(() => { this.onresult({ results: [[{ transcript: 'des tomates et du sel' }]] }); this.onend() }, 50) } stop() {} };
 })()`;
 async function requete(uid, o) {
@@ -51,6 +58,12 @@ await a.fill('[name=texte]', 'du riz, des pâtes et du lait'); await a.click('#f
 await a.waitForSelector('#a-acheter li:nth-child(3)');
 await a.click('#micro'); await a.waitForSelector('#a-acheter li:nth-child(5)');
 await a.click('[data-vue=reglages]'); await a.waitForFunction(() => document.getElementById('siri-jeton').textContent.length === 32);
+await a.click('#rappels'); await a.waitForFunction(() => window.__notifs.length === 1);
+assert.equal(await a.evaluate(() => window.__abo().taille), 65, 'clé VAPID');
+assert.equal((await db.query('select * from foyer_abonnements')).rows.length, 1);
+await a.click('#rappels'); await a.waitForFunction(() => !window.__abo());
+assert.equal((await db.query('select * from foyer_abonnements')).rows.length, 0);
+await a.click('#rappels'); await a.waitForFunction(() => window.__notifs.length === 2);
 const code = await a.textContent('#code'); await large(a); await photo(a, 'reglages');
 
 const b = await telephone(B, 'dark');
@@ -75,5 +88,12 @@ await a.click('[aria-label^="dimanche 31 janvier"]'); await a.waitForSelector('#
 await a.click('#evts button'); await a.click('#suppr-evt'); await a.waitForSelector('#evts li', { state: 'detached' });
 await a.click('[data-vue=reglages]'); await a.click('#v-reglages [data-deconnexion]'); await a.waitForSelector('#ecran-connexion:not([hidden])');
 assert.equal(await a.evaluate(() => localStorage.getItem('foyer-cache')), null);
+assert.equal((await db.query('select * from foyer_abonnements')).rows.length, 0, 'déconnexion : plus de rappels');
+
+// Ouverture depuis une notification : le bon jour, sans dictée même si elle est réglée à l'ouverture.
+await b.evaluate(() => localStorage.setItem('foyer-auto-micro', '1'));
+await b.goto(adresse + '?jour=2027-03-05'); await b.fill('[name=email]', 'a@b.fr'); await b.fill('[name=mdp]', 'secret1'); await b.click('text=Se connecter');
+await b.waitForSelector('#v-calendrier:not([hidden])'); assert.match(await b.textContent('#jour-titre'), /vendredi 5 mars/);
+await b.waitForTimeout(200); assert.ok(await b.isVisible('#v-calendrier')); assert.equal(await b.evaluate(() => location.search), '');
 assert.deepEqual(erreurs, []);
 await nav.close(); srv.close(); console.log('Appli : OK');

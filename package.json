@@ -3,11 +3,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node tests/base.mjs & b=$!; node tests/appli.mjs; a=$?; wait $b && exit $a"
+    "test": "node tests/base.mjs & b=$!; node tests/rappels.mjs & r=$!; node tests/appli.mjs; a=$?; wait $b; b=$?; wait $r; r=$?; exit $((a + b + r))"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",
     "@supabase/supabase-js": "^2.121.0",
     "playwright": "1.61.0"
+  },
+  "dependencies": {
+    "web-push": "^4.0.0"
   }
 }

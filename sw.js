@@ -11,3 +11,18 @@ self.addEventListener('fetch', e => {
     return r;
   }).catch(async () => (await caches.match(e.request, { ignoreSearch: true })) || Response.error()));
 });
+
+// ── Rappels de l'agenda ──
+self.addEventListener('push', e => {
+  const { titre, texte, lien } = e.data.json();
+  e.waitUntil(self.registration.showNotification(titre, { body: texte, icon: 'icons/192.png', lang: 'fr', data: { lien } }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const adresse = new URL(e.notification.data?.lien || './', self.registration.scope).href;
+  e.waitUntil((async () => {
+    const [ouverte] = await self.clients.matchAll({ type: 'window' });
+    if (ouverte) try { await ouverte.navigate(adresse); return await ouverte.focus(); } catch { /* page non contrôlée : en ouvrir une */ }
+    return self.clients.openWindow(adresse);
+  })());
+});

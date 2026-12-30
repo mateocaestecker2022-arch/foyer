@@ -52,7 +52,7 @@ async function charger() {
     else { ecran('ecran-connexion'); return dire(traduire(e)); }
   }
   if (!etat.foyer) return ecran('ecran-foyer');
-  ecran('appli'); abonner(); dessiner(); ecouterOuverture();
+  ecran('appli'); abonner(); ouvrirRappel(); dessiner(); ecouterOuverture(); verifierRappels();
 }
 function abonner() {
   if (canal) return;
@@ -184,6 +184,45 @@ $('suppr-evt').onclick = async () => {
   if ((await faire(sb.from('foyer_evenements').delete().eq('id', evtEdite.id))).ok) { $('d-evt').close(); charger(); }
 };
 
+// ── Rappels la veille ──────────────────────────────────────────
+const sw = 'serviceWorker' in navigator ? navigator.serviceWorker : null;
+const RAPPELS = !!sw && 'PushManager' in window && 'Notification' in window;
+let rappelsVerifies = false;
+$('rappels').disabled = !RAPPELS; $('rappels-absent').hidden = RAPPELS;
+const abonnementLocal = async () => RAPPELS ? (await sw.ready).pushManager.getSubscription() : null;
+function inscrire(a) { const { endpoint, keys } = a.toJSON(); return faire(sb.rpc('foyer_abonner', { p_endpoint: endpoint, p_p256dh: keys.p256dh, p_auth: keys.auth })); }
+// À chaque ouverture : l'adresse de notification d'un téléphone peut changer.
+async function verifierRappels() {
+  if (!RAPPELS || rappelsVerifies) return; rappelsVerifies = true;
+  try { const a = await abonnementLocal(); $('rappels').checked = !!a && Notification.permission === 'granted' && (await inscrire(a)).ok; } catch { $('rappels').checked = false; }
+}
+async function couperRappels() {
+  rappelsVerifies = false; $('rappels').checked = false;
+  // Sans service worker prêt, « ready » n'aboutit jamais : ne pas bloquer la déconnexion.
+  const a = await Promise.race([abonnementLocal().catch(() => null), new Promise(f => setTimeout(f, 2000, null))]);
+  if (!a) return;
+  try { await sb.rpc('foyer_desabonner', { p_endpoint: a.endpoint }); } catch { /* hors connexion : l'adresse coupée sera retirée à l'envoi */ }
+  await a.unsubscribe().catch(() => {});
+}
+$('rappels').onchange = async ev => {
+  const c = ev.target; if (!c.checked) return couperRappels();
+  c.disabled = true;
+  try {
+    if (await Notification.requestPermission() !== 'granted') { c.checked = false; return dire('Autorise les notifications de Foyer dans les réglages du téléphone.'); }
+    const reg = await sw.ready, b = atob(window.FOYER.vapid.replace(/-/g, '+').replace(/_/g, '/'));
+    const a = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(b, x => x.charCodeAt(0)) });
+    c.checked = (await inscrire(a)).ok; rappelsVerifies = c.checked;
+    if (c.checked) await reg.showNotification('Rappels activés', { body: 'Tu seras prévenu ici la veille de chaque événement.', icon: 'icons/192.png', lang: 'fr' });
+  } catch { c.checked = false; dire('Impossible d\'activer les rappels sur ce téléphone.'); }
+  finally { c.disabled = false; }
+};
+// Ouverture depuis une notification : montrer le jour concerné, sans lancer la dictée.
+function ouvrirRappel() {
+  const j = new URLSearchParams(location.search).get('jour'); if (!/^\d{4}-\d\d-\d\d$/.test(j || '')) return;
+  history.replaceState(null, '', location.pathname); dejaEcoute = true;
+  jour = j; const d = date(j); moisVu = new Date(d.getFullYear(), d.getMonth(), 1); vue = 'calendrier';
+}
+
 // ── Compte, foyer, réglages ────────────────────────────────────
 $('f-connexion').onsubmit = async ev => {
   ev.preventDefault(); const f = ev.target.elements, ident = { email: f.email.value.trim(), password: f.mdp.value };
@@ -197,7 +236,7 @@ $('f-foyer').onsubmit = async ev => {
   const r = await faire(code ? sb.rpc('foyer_rejoindre', { p_code: code, p_prenom: p }) : sb.rpc('foyer_creer', { p_nom: 'Notre foyer', p_prenom: p }));
   if (r.ok) charger();
 };
-document.querySelectorAll('[data-deconnexion]').forEach(b => b.onclick = () => faire(sb.auth.signOut({ scope: 'local' })));
+document.querySelectorAll('[data-deconnexion]').forEach(b => b.onclick = async () => { await couperRappels(); faire(sb.auth.signOut({ scope: 'local' })); });
 document.querySelectorAll('[data-vue]').forEach(b => b.onclick = () => { vue = b.dataset.vue; dessiner(); scrollTo(0, 0); if (vue === 'reglages') lireJeton(); });
 document.querySelectorAll('[data-copie]').forEach(b => b.onclick = async () => {
   try { await navigator.clipboard.writeText($(b.dataset.copie).textContent); dire('Copié.'); } catch { dire('Copie impossible : sélectionne le texte à la main.'); }
@@ -210,7 +249,7 @@ $('nouveau-jeton').onclick = async () => {
 };
 $('quitter').onclick = async () => {
   if (!confirm(etat.membres.length > 1 ? 'Quitter ce foyer ? Tu ne verras plus sa liste ni son calendrier.' : 'Tu es la seule personne du foyer : sa liste et son calendrier seront supprimés. Continuer ?')) return;
-  if ((await faire(sb.rpc('foyer_quitter'))).ok) { oublier(); vue = 'courses'; charger(); }
+  if ((await faire(sb.rpc('foyer_quitter'))).ok) { await couperRappels(); oublier(); vue = 'courses'; charger(); }
 };
 
 // setTimeout : supabase-js interdit d'attendre un autre appel dans ce rappel.

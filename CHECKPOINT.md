@@ -16,6 +16,8 @@ Choix retenus : iPhone et Android, usage couple / famille, pas de store, Siri en
 | Dépôt GitHub et mise en ligne | Fait : https://mateocaestecker2022-arch.github.io/foyer/ (dépôt public `foyer`, branche `main`) |
 | Commit git | Fait, chaque envoi sur `main` met le site à jour |
 | Site URL et Redirect URLs dans Supabase | Fait : les liens de confirmation mènent à Foyer (contrôlé le 30 décembre 2026) |
+| Rappels de l'agenda la veille | Codés et testés avec un envoi simulé. **À essayer sur un vrai téléphone** |
+| « Dis Google, ouvre Foyer » | **Ne marche pas** : sur le téléphone Android, Foyer n'apparaît pas dans Paramètres > Applications |
 | Essais réels : Siri, « Dis Google, ouvre Foyer », synchro en direct | **À faire** |
 
 ## Reprendre
@@ -30,9 +32,12 @@ Choix retenus : iPhone et Android, usage couple / famille, pas de store, Siri en
 - Siri appelle la fonction `foyer_vocal` avec un jeton personnel, qui permet d'ajouter des articles mais pas de lire la liste.
 - Google : aucune méthode documentée trouvée pour envoyer du texte à une appli perso, d'où la dictée à l'ouverture.
 
+- Rappels : `.github/workflows/rappels.yml` lance `rappels/envoyer.mjs` à 16 h 17, 17 h 17 et 19 h 17 UTC, sans doublon. Secrets GitHub : `VAPID_PRIVEE` et `RAPPELS_SECRET` (la base ne garde que l'empreinte, table `foyer_secret`). Changer la clé VAPID oblige à réactiver les rappels sur chaque téléphone.
+- Dépôt et journaux GitHub Actions publics : ne jamais y afficher de titre, d'adresse ou de prénom.
+
 ## Points d'attention
 - Supabase gratuit se met en pause après environ une semaine sans activité.
-- Pas de rappels ni de notifications pour le calendrier.
+- Rappels : à activer sur chaque téléphone (Réglages). iPhone : iOS 16.4 minimum, appli ouverte depuis l'écran d'accueil. L'heure d'envoi peut glisser, GitHub ne la garantit pas.
 
 ## Fichiers
-`index.html`, `style.css`, `app.js` : l'appli · `config.js` : adresse et clé publique · `schema.sql` : base · `sw.js`, `manifest.webmanifest`, `icons/` : installation et hors connexion · `tests/` : tests
+`index.html`, `style.css`, `app.js` : l'appli · `config.js` : adresse et clé publique · `schema.sql` : base · `sw.js`, `manifest.webmanifest`, `icons/` : installation et hors connexion · `rappels/`, `.github/workflows/` : envoi des rappels · `tests/` : tests
