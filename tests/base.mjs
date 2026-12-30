@@ -28,6 +28,17 @@ await db.query('delete from foyer_courses');
 await en(A, `select foyer_ajouter('du riz')`); await en(B, `select foyer_ajouter('riz')`);
 assert.equal((await en(A, 'select * from foyer_courses')).length, 1, 'pas de doublon');
 
+// Événement terminé : jour par jour, et seulement par son foyer
+await en(A, `insert into foyer_evenements(titre,jour,repetition) values ('Poubelles','2027-01-04','semaine')`);
+const [{ id: eid }] = await en(A, 'select id from foyer_evenements');
+const terminer = (u, j, f) => en(u, 'select foyer_terminer($1,$2,$3)', [eid, j, f]);
+const faits = async () => (await en(A, 'select faits::text[] f from foyer_evenements'))[0].f;
+await terminer(A, '2027-01-04', true); await terminer(B, '2027-01-11', true); await terminer(B, '2027-01-11', true);
+await terminer(C, '2027-01-18', true);
+assert.deepEqual(await faits(), ['2027-01-04', '2027-01-11']);
+await terminer(B, '2027-01-04', false); assert.deepEqual(await faits(), ['2027-01-11']);
+await assert.rejects(terminer(null, '2027-01-04', true), /permission denied/);
+
 // Cloisonnement
 assert.equal((await en(C, 'select * from foyer_courses')).length, 0);
 assert.equal((await en(C, 'select * from foyers')).length, 1);

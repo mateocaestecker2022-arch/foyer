@@ -6,10 +6,12 @@ import { pathToFileURL } from 'node:url';
 export function message(evts) {
   const quand = e => e.heure ? e.heure.slice(0, 5).replace(':', ' h ') : 'toute la journée';
   const lien = `./?jour=${evts[0].jour}`;
-  if (evts.length === 1) return { titre: `Demain : ${evts[0].titre}`, texte: quand(evts[0])[0].toUpperCase() + quand(evts[0]).slice(1), lien };
+  // Pour le bouton « Terminé ». Au-delà de 20, le message dépasserait la taille permise.
+  const fini = evts.length > 20 ? null : { jour: evts[0].jour, evenements: evts.map(e => e.evenement) };
+  if (evts.length === 1) return { titre: `Demain : ${evts[0].titre}`, texte: quand(evts[0])[0].toUpperCase() + quand(evts[0]).slice(1), lien, fini };
   const lignes = evts.slice(0, 5).map(e => `${e.titre}, ${quand(e)}`);
   if (evts.length > 5) lignes.push(`et ${evts.length - 5} de plus`);
-  return { titre: `Demain : ${evts.length} événements`, texte: lignes.join('\n'), lien };
+  return { titre: `Demain : ${evts.length} événements`, texte: lignes.join('\n'), lien, fini };
 }
 
 // rpc(nom, paramètres) parle à la base, pousser(abonnement, texte) au service de notifications.

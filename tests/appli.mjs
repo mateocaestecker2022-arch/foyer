@@ -78,7 +78,11 @@ await b.click('[data-vue=calendrier]'); await b.click('#nouvel-evt');
 assert.ok(await b.evaluate(() => { const e = document.querySelector('#v-calendrier header'); return e.scrollWidth <= e.clientWidth; }), 'en-tête trop large'); await b.fill('[name=titre]', 'Dîner <b>chez Paul</b>'); await b.fill('[name=jour]', '2027-01-31'); await b.fill('[name=heure]', '19:30');
 await b.selectOption('[name=repetition]', 'mois'); await photo(b, 'evenement'); await b.click('#f-evt .principal');
 await b.waitForSelector('#evts li'); assert.match(await b.textContent('#evts'), /19:30Dîner <b>chez Paul<\/b>/);
+await b.click('#evts input'); await b.waitForSelector('#evts li.fait'); await b.waitForTimeout(300);
+assert.deepEqual((await db.query('select faits::text[] f from foyer_evenements')).rows[0].f, ['2027-01-31']);
+assert.ok(await b.isChecked('#evts input')); await large(b); await photo(b, 'termine');
 await b.click('#suiv'); await b.click('[aria-label^="dimanche 28 février"]'); assert.equal(await b.locator('#evts li').count(), 1);
+assert.equal(await b.locator('#evts li.fait').count(), 0, 'les autres répétitions restent à faire');
 
 // Le premier téléphone revient au premier plan : il voit tout.
 await a.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));

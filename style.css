@@ -38,7 +38,8 @@ input[type=checkbox]{width:24px;height:24px;flex:none;margin:0;accent-color:var(
 #grille [aria-pressed=true]{background:var(--vert);color:var(--sur-vert);opacity:1}
 .points{display:flex;gap:3px;height:5px}.points i{width:5px;height:5px;border-radius:50%;background:currentColor}
 #evts button{flex:1;display:flex;gap:14px;text-align:left;padding:13px 15px;border-radius:0;align-items:baseline;min-width:0}
-#evts time{flex:none;width:92px;color:var(--vert);font-weight:600;font-variant-numeric:tabular-nums}
+#evts time{flex:none;width:72px;color:var(--vert);font-weight:600;font-variant-numeric:tabular-nums}
+#evts label{flex:none;padding:13px 2px 13px 15px}#evts .fait button{color:var(--doux);text-decoration:line-through}#evts .fait time{color:inherit}#evts .fait small{display:inline-block;width:100%}
 #evts small{display:block;color:var(--doux);font-size:15px;white-space:pre-wrap}#evts span{min-width:0;overflow-wrap:anywhere}
 #v-reglages h2{margin-top:32px}#v-reglages header+h2{margin-top:0}#v-reglages p{margin:8px 0}
 #v-reglages ol{padding-left:22px}#v-reglages li{margin:14px 0}

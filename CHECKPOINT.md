@@ -12,13 +12,14 @@ Choix retenus : iPhone et Android, usage couple / famille, pas de store, Siri en
 |---|---|
 | Appli (courses, calendrier, comptes, invitation par code) | Faite |
 | Tests base + navigateur (`npm test`) | Passent, avec Supabase simulé |
-| Tables dans Supabase (`schema.sql`) | Faites et droits vérifiés dans le projet `foyer` (`wnrpoxuxymhfdbrskcxz`) le 30 décembre 2026 (migrations `foyer_schema_initial` et `foyer_rappels_veille`) |
+| Tables dans Supabase (`schema.sql`) | Faites et droits vérifiés dans le projet `foyer` (`wnrpoxuxymhfdbrskcxz`) le 30 décembre 2026 (migrations `foyer_schema_initial`, `foyer_rappels_veille` et `foyer_evenements_termines`) |
 | Connecteur Supabase de Claude Code | Autorisé, sur le projet `foyer` |
 | `config.js` | Fait : pointe vers le projet `foyer` |
 | Dépôt GitHub et mise en ligne | Fait : https://mateocaestecker2022-arch.github.io/foyer/ (dépôt public `foyer`, branche `main`) |
 | Commit git | Fait, chaque envoi sur `main` met le site à jour |
 | Site URL et Redirect URLs dans Supabase | Fait : les liens de confirmation mènent à Foyer (contrôlé le 30 décembre 2026) |
-| Rappels de l'agenda la veille | En ligne, tâche d'envoi lancée une fois avec succès sans destinataire. **Aucun téléphone abonné**, donc jamais reçus en vrai |
+| Rappels de l'agenda la veille | En ligne. Envoi lancé à la main le 30 décembre 2026 : accepté pour un iPhone et un Android. **Passages automatiques de 17 h 17 et 18 h 17 non vus ce jour-là : à surveiller** |
+| Événement « Terminé » | En ligne : case dans le calendrier (jour par jour) et bouton dans la notification Android. L'iPhone n'affiche pas ce bouton. Essai réel du bouton **à faire** |
 | « Dis Google, ouvre Foyer » | **Ne marche pas** : sur le téléphone Android, Foyer n'apparaît pas dans Paramètres > Applications, même après réinstallation. Laissé en l'état |
 | Essais réels : Siri, synchro en direct entre deux téléphones | **À faire** |
 
@@ -40,6 +41,7 @@ Choix retenus : iPhone et Android, usage couple / famille, pas de store, Siri en
 - Siri appelle la fonction `foyer_vocal` avec un jeton personnel, qui permet d'ajouter des articles mais pas de lire la liste.
 - Google : aucune méthode documentée trouvée pour envoyer du texte à une appli perso, d'où la dictée à l'ouverture.
 - Rappels : `.github/workflows/rappels.yml` lance `rappels/envoyer.mjs` à 16 h 17, 17 h 17 et 19 h 17 UTC, sans doublon. Secrets GitHub : `VAPID_PRIVEE` et `RAPPELS_SECRET` (la base ne garde que l'empreinte, table `foyer_secret`). Changer la clé VAPID oblige à réactiver les rappels sur chaque téléphone.
+- Bouton « Terminé » : `sw.js` appelle `foyer_terminer_rappel`, sans session ; l'adresse de notification du téléphone et sa clé font foi. Il ne permet que de cocher, pas de lire.
 - Dépôt et journaux GitHub Actions publics : ne jamais y afficher de titre, d'adresse ou de prénom.
 
 ## Points d'attention

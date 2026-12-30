@@ -119,8 +119,14 @@ function dessinerCalendrier() {
   $('jour-titre').textContent = date(jour).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   const evts = evtsDu(jour); $('evts-vide').hidden = evts.length > 0;
   $('evts').replaceChildren(...evts.map(e => {
-    const b = el('button', {}, el('time', { textContent: e.heure ? e.heure.slice(0, 5) : 'Journée' }), el('span', {}, e.titre, ...(e.note ? [el('small', { textContent: e.note })] : [])));
-    b.onclick = () => ouvrirEvt(e); return el('li', {}, b);
+    const s = jour, fait = (e.faits || []).includes(s);
+    const coche = el('input', { type: 'checkbox', checked: fait, ariaLabel: `Terminé : ${e.titre}` });
+    coche.onchange = async () => {
+      e.faits = (e.faits || []).filter(j => j !== s).concat(coche.checked ? s : []); dessinerCalendrier();
+      await faire(sb.rpc('foyer_terminer', { p_evenement: e.id, p_jour: s, p_fait: coche.checked })); charger();
+    };
+    const b = el('button', {}, el('time', { textContent: e.heure ? e.heure.slice(0, 5) : 'Journée' }), el('span', {}, e.titre, ...(e.note ? [el('small', { textContent: e.note })] : []), ...(fait ? [el('small', { textContent: 'Terminé' })] : [])));
+    b.onclick = () => ouvrirEvt(e); return el('li', { className: fait ? 'fait' : '' }, el('label', {}, coche), b);
   }));
 }
 
@@ -212,7 +218,7 @@ $('rappels').onchange = async ev => {
     const reg = await sw.ready, b = atob(window.FOYER.vapid.replace(/-/g, '+').replace(/_/g, '/'));
     const a = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(b, x => x.charCodeAt(0)) });
     c.checked = (await inscrire(a)).ok; rappelsVerifies = c.checked;
-    if (c.checked) await reg.showNotification('Rappels activés', { body: 'Tu seras prévenu ici la veille de chaque événement.', icon: 'icons/192.png', lang: 'fr' });
+    if (c.checked) await reg.showNotification('Rappels activés', { body: 'Tu seras prévenu ici la veille de chaque événement.', icon: 'icons/192.png', badge: 'icons/badge.png', lang: 'fr' });
   } catch { c.checked = false; dire('Impossible d\'activer les rappels sur ce téléphone.'); }
   finally { c.disabled = false; }
 };

@@ -49,6 +49,8 @@ create table if not exists public.foyer_evenements (
   cree_le timestamptz not null default now()
 );
 create index if not exists foyer_evenements_foyer on public.foyer_evenements(foyer_id);
+-- Jours où l'événement est terminé : un événement répété se coche une fois par jour concerné.
+alter table public.foyer_evenements add column if not exists faits date[] not null default '{}';
 
 -- ── Droits ─────────────────────────────────────────────────────
 alter table public.foyers enable row level security;
@@ -171,6 +173,17 @@ grant execute on function public.foyer_mien(), public.foyer_creer(text,text), pu
   public.foyer_quitter(), public.foyer_nouveau_jeton(), public.foyer_ajouter(text) to authenticated;
 grant execute on function public.foyer_vocal(text,text) to anon, authenticated;
 
+-- Cocher ou décocher un jour, sans écraser ce qu'un autre téléphone vient de cocher.
+-- Droits de l'appelant : les règles de foyer_evenements s'appliquent.
+create or replace function public.foyer_terminer(p_evenement uuid, p_jour date, p_fait boolean) returns void
+language sql set search_path = '' as $$
+  update public.foyer_evenements
+     set faits = case when p_fait then array_append(array_remove(faits, p_jour), p_jour) else array_remove(faits, p_jour) end
+   where id = p_evenement
+$$;
+revoke execute on function public.foyer_terminer(uuid,date,boolean) from public, anon, authenticated;
+grant execute on function public.foyer_terminer(uuid,date,boolean) to authenticated;
+
 -- ── Mise à jour en direct sur les autres téléphones ────────────
 do $$
 declare t text;
@@ -254,6 +267,7 @@ begin
       join public.foyer_membres m on m.user_id = a.user_id
       join public.foyer_evenements e on e.foyer_id = m.foyer_id
      where public.foyer_tombe(e.jour, e.repetition, v_jour)
+       and not (v_jour = any(e.faits))
        and not exists (select 1 from public.foyer_rappels r
                        where r.endpoint = a.endpoint and r.evenement = e.id and r.jour = v_jour)
      order by a.endpoint, e.heure nulls first, e.titre;
@@ -275,6 +289,23 @@ begin
   delete from public.foyer_rappels r where r.jour < current_date - 7;
 end $$;
 
+-- Bouton « Terminé » d'une notification, sans session : l'adresse secrète du téléphone fait foi
+-- et ne permet que de terminer des événements de son foyer, jamais de lire.
+create or replace function public.foyer_terminer_rappel(p_endpoint text, p_auth text, p_evenements uuid[], p_jour date) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_foyer uuid;
+begin
+  select m.foyer_id into v_foyer
+    from public.foyer_abonnements a join public.foyer_membres m on m.user_id = a.user_id
+   where a.endpoint = p_endpoint and a.auth = p_auth;
+  if v_foyer is null then raise exception 'Accès refusé'; end if;
+  update public.foyer_evenements e set faits = array_append(e.faits, p_jour)
+   where e.id = any(p_evenements) and e.foyer_id = v_foyer
+     and public.foyer_tombe(e.jour, e.repetition, p_jour) and not (p_jour = any(e.faits));
+end $$;
+
+revoke execute on function public.foyer_terminer_rappel(text,text,uuid[],date) from public, anon, authenticated;
+grant execute on function public.foyer_terminer_rappel(text,text,uuid[],date) to anon;
 revoke execute on function public.foyer_abonner(text,text,text), public.foyer_desabonner(text),
   public.foyer_tombe(date,text,date), public.foyer_rappels_a_envoyer(text),
   public.foyer_rappels_bilan(text,jsonb,text[]) from public, anon, authenticated;
