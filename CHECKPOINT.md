@@ -15,14 +15,12 @@ Choix retenus : iPhone et Android, usage couple / famille, pas de store, Siri en
 | `config.js` | Fait : pointe vers le projet `foyer` |
 | Dépôt GitHub et mise en ligne | Fait : https://mateocaestecker2022-arch.github.io/foyer/ (dépôt public `foyer`, branche `main`) |
 | Commit git | Fait, chaque envoi sur `main` met le site à jour |
-| Site URL et Redirect URLs dans Supabase | **À faire** : encore sur `http://localhost:3000` (contrôlé le 30 décembre 2026) |
+| Site URL et Redirect URLs dans Supabase | Fait : les liens de confirmation mènent à Foyer (contrôlé le 30 décembre 2026) |
 | Essais réels : Siri, « Dis Google, ouvre Foyer », synchro en direct | **À faire** |
 
 ## Reprendre
-Ne pas créer de compte dans l'appli avant la fin de l'étape 1 : le lien de confirmation mènerait à une page morte.
-1. Projet Supabase `foyer`, Authentication > URL Configuration : mettre `https://mateocaestecker2022-arch.github.io/foyer/` en Site URL et en Redirect URLs.
-2. Sur chaque téléphone : ouvrir le lien, l'ajouter à l'écran d'accueil, créer un compte. La première personne crée le foyer, les autres entrent son code.
-3. iPhone : créer le raccourci décrit dans Réglages. Android : cocher « Écouter dès l'ouverture ».
+1. Sur chaque téléphone : ouvrir le lien, l'ajouter à l'écran d'accueil, créer un compte. La première personne crée le foyer, les autres entrent son code.
+2. iPhone : créer le raccourci décrit dans Réglages. Android : cocher « Écouter dès l'ouverture ».
 
 ## Décisions techniques
 - Appli web installable en JavaScript simple, sans étape de construction.
@@ -33,7 +31,6 @@ Ne pas créer de compte dans l'appli avant la fin de l'étape 1 : le lien de con
 - Google : aucune méthode documentée trouvée pour envoyer du texte à une appli perso, d'où la dictée à l'ouverture.
 
 ## Points d'attention
-- Après la publication, vérifier que le lien de confirmation reçu par email mène à Foyer : ajouter son adresse aux « Redirect URLs » de Supabase (Authentication > URL Configuration).
 - Supabase gratuit se met en pause après environ une semaine sans activité.
 - Pas de rappels ni de notifications pour le calendrier.
 
