@@ -12,17 +12,15 @@ Choix retenus : iPhone et Android, usage couple / famille, pas de store, Siri en
 | Tests base + navigateur (`npm test`) | Passent, avec Supabase simulé |
 | Tables dans Supabase (`schema.sql`) | Faites et vérifiées le 30 décembre 2026 (migration `foyer_schema_initial`) |
 | Connecteur Supabase de Claude Code | Autorisé |
-| Dépôt GitHub et mise en ligne | **À faire**, en attente de l'accord explicite « publie » |
-| Commit git | Aucun pour l'instant |
+| Dépôt GitHub et mise en ligne | Fait : https://mateocaestecker2022-arch.github.io/foyer/ (dépôt public `foyer`, branche `main`) |
+| Commit git | Fait, chaque envoi sur `main` met le site à jour |
+| « Redirect URLs » dans Supabase | **À faire** (confirmation par email active) |
 | Essais réels : Siri, « Dis Google, ouvre Foyer », synchro en direct | **À faire** |
 
 ## Reprendre
-1. `cd ~/Projets/foyer && claude`
-2. `/mcp` > supabase > Authenticate, puis autoriser dans le navigateur.
-   Autre possibilité : `pbcopy < schema.sql`, coller dans l'éditeur SQL de Supabase, puis Run.
-3. Demander : « Lis CHECKPOINT.md, exécute schema.sql dans Supabase, vérifie, puis publie Foyer sur GitHub Pages ».
-4. Sur chaque téléphone : ouvrir le lien, l'ajouter à l'écran d'accueil, créer un compte. La première personne crée le foyer, les autres entrent son code.
-5. iPhone : créer le raccourci décrit dans Réglages. Android : cocher « Écouter dès l'ouverture ».
+1. Supabase > Authentication > URL Configuration > Redirect URLs : ajouter `https://mateocaestecker2022-arch.github.io/foyer/`.
+2. Sur chaque téléphone : ouvrir le lien, l'ajouter à l'écran d'accueil, créer un compte. La première personne crée le foyer, les autres entrent son code.
+3. iPhone : créer le raccourci décrit dans Réglages. Android : cocher « Écouter dès l'ouverture ».
 
 ## Décisions techniques
 - Appli web installable en JavaScript simple, sans étape de construction.
