@@ -1,6 +1,6 @@
 # Foyer — point de sauvegarde du 30 décembre 2026
 
-**Version 1 en période d'essai par la famille.** Rien à développer pour l'instant : les idées d'amélioration viendront à l'usage.
+**Version 1 en période d'essai par la famille.** Premières remarques traitées et mises en ligne : événements à terminer, bouton dans la notification, icône Foyer sur Android. La suite viendra à l'usage.
 
 ## Demande
 Appli mobile avec un calendrier commun et une liste de courses partagée, alimentée à la voix (Siri et Google).
@@ -18,12 +18,15 @@ Choix retenus : iPhone et Android, usage couple / famille, pas de store, Siri en
 | Dépôt GitHub et mise en ligne | Fait : https://mateocaestecker2022-arch.github.io/foyer/ (dépôt public `foyer`, branche `main`) |
 | Commit git | Fait, chaque envoi sur `main` met le site à jour |
 | Site URL et Redirect URLs dans Supabase | Fait : les liens de confirmation mènent à Foyer (contrôlé le 30 décembre 2026) |
-| Rappels de l'agenda la veille | En ligne. Envoi lancé à la main le 30 décembre 2026 : accepté pour un iPhone et un Android. **Passages automatiques de 17 h 17 et 18 h 17 non vus ce jour-là : à surveiller** |
-| Événement « Terminé » | En ligne : case dans le calendrier (jour par jour) et bouton dans la notification Android. L'iPhone n'affiche pas ce bouton. Essai réel du bouton **à faire** |
+| Rappels de l'agenda la veille | En ligne. Envoi lancé à la main le 30 décembre 2026 : accepté pour un iPhone et un Android. **Passages automatiques de 17 h 17 et 18 h 17 non vus ce jour-là : à surveiller**. S'ils manquent encore, lancer l'envoi autrement que par la planification GitHub |
+| Événement « Terminé » | En ligne : case dans le calendrier (jour par jour) et bouton dans la notification Android. L'iPhone n'affiche pas ce bouton. Testé en simulation ; **essai réel du bouton non confirmé** |
+| Icône des notifications Android | En ligne : `icons/badge.png` remplace celle du navigateur. **Résultat sur le téléphone non confirmé** ; le nom du navigateur peut rester affiché, car Foyer y est un simple raccourci |
 | « Dis Google, ouvre Foyer » | **Ne marche pas** : sur le téléphone Android, Foyer n'apparaît pas dans Paramètres > Applications, même après réinstallation. Laissé en l'état |
 | Essais réels : Siri, synchro en direct entre deux téléphones | **À faire** |
 
 ## Reprendre
+**D'abord, finir l'essai des notifications :** fermer et rouvrir Foyer sur les deux téléphones, ajouter un événement pour demain et le garder, lancer `gh workflow run rappels.yml`, toucher « Terminé » sur Android, puis vérifier que l'événement est barré et que l'icône est celle de Foyer. Vérifier aussi les passages automatiques avec `gh run list --workflow rappels.yml` (type `schedule`).
+
 1. Faire entrer la famille : ouvrir le lien, l'ajouter à l'écran d'accueil, créer un compte, puis entrer le code d'invitation (Réglages).
 2. Sur chaque téléphone : Réglages > Rappels de l'agenda, cocher la case. Essai : ajouter un événement pour demain, puis lancer `gh workflow run rappels.yml` ou attendre le soir.
 3. iPhone : créer le raccourci décrit dans Réglages. Android : cocher « Écouter dès l'ouverture ».
@@ -45,6 +48,7 @@ Choix retenus : iPhone et Android, usage couple / famille, pas de store, Siri en
 - Dépôt et journaux GitHub Actions publics : ne jamais y afficher de titre, d'adresse ou de prénom.
 
 ## Points d'attention
+- Supprimer un événement avant l'envoi annule son rappel, et efface la trace d'un rappel déjà parti (table `foyer_rappels`).
 - Supabase gratuit se met en pause après environ une semaine sans activité.
 - Rappels : à activer sur chaque téléphone (Réglages). iPhone : iOS 16.4 minimum, appli ouverte depuis l'écran d'accueil. L'heure d'envoi peut glisser, GitHub ne la garantit pas.
 
