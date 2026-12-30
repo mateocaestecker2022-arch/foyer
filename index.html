@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Foyer</title>
+<meta name="description" content="Calendrier et liste de courses partagés">
+<meta name="theme-color" content="#f6f4ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161a17" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Foyer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/180.png">
+<link rel="icon" href="icons/192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="ecran-connexion" class="accueil" hidden>
+  <h1>Foyer</h1>
+  <p>Le calendrier et les courses de la maison, au même endroit.</p>
+  <form id="f-connexion">
+    <label>Email<input name="email" type="email" autocomplete="email" required></label>
+    <label>Mot de passe<input name="mdp" type="password" autocomplete="current-password" minlength="6" required></label>
+    <button class="principal" value="connexion">Se connecter</button>
+    <button class="secondaire" value="creation">Créer un compte</button>
+  </form>
+</main>
+
+<main id="ecran-foyer" class="accueil" hidden>
+  <h1>Ton foyer</h1>
+  <form id="f-foyer">
+    <label>Ton prénom<input name="prenom" maxlength="40" autocomplete="given-name" required></label>
+    <label>Code d'invitation<input name="code" maxlength="10" autocapitalize="characters" autocomplete="off" placeholder="Laisse vide pour créer un foyer"></label>
+    <button class="principal">Continuer</button>
+  </form>
+  <button class="secondaire" data-deconnexion>Se déconnecter</button>
+</main>
+
+<div id="appli" hidden>
+  <main>
+    <p id="hors-ligne" role="status" hidden>Hors connexion : dernière version enregistrée.</p>
+    <section id="v-courses">
+      <header><h1>Courses</h1><span id="reste"></span></header>
+      <form id="f-course">
+        <input name="texte" aria-label="Article à ajouter" placeholder="Du riz, des pâtes…" autocomplete="off" enterkeyhint="done" maxlength="500" required>
+        <button type="button" id="micro" class="rond" aria-label="Dicter un article" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+        <button class="principal">Ajouter</button>
+      </form>
+      <ul id="a-acheter" class="liste"></ul>
+      <p id="courses-vide" class="vide" hidden>La liste est vide. Ajoute un article ci-dessus ou à la voix.</p>
+      <div id="bloc-pris" hidden>
+        <div class="titre-ligne"><h2>Dans le panier</h2><button id="vider" class="lien">Vider</button></div>
+        <ul id="pris" class="liste"></ul>
+      </div>
+    </section>
+
+    <section id="v-calendrier" hidden>
+      <header><h1 id="mois"></h1>
+        <div class="nav-mois"><button class="rond" id="prec" aria-label="Mois précédent">‹</button><button id="auj" class="lien">Aujourd'hui</button><button class="rond" id="suiv" aria-label="Mois suivant">›</button></div>
+      </header>
+      <div class="semaine" aria-hidden="true"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+      <div id="grille"></div>
+      <div class="titre-ligne"><h2 id="jour-titre"></h2><button id="nouvel-evt" class="principal">Ajouter</button></div>
+      <ul id="evts" class="liste"></ul>
+      <p id="evts-vide" class="vide">Rien de prévu ce jour-là.</p>
+    </section>
+
+    <section id="v-reglages" hidden>
+      <header><h1>Réglages</h1></header>
+      <h2 id="nom-foyer"></h2>
+      <p id="membres"></p>
+      <p>Pour inviter quelqu'un, envoie-lui l'adresse de l'appli et ce code :</p>
+      <div class="code"><code id="code"></code><button class="secondaire" data-copie="code">Copier</button></div>
+
+      <h2>Ajouter avec Siri</h2>
+      <p>À faire une fois sur chaque iPhone, dans l'appli Raccourcis. Touche + puis ajoute ces actions dans l'ordre :</p>
+      <ol>
+        <li><b>Dicter le texte</b>, langue : français.</li>
+        <li><b>Obtenir le contenu de l'URL</b>, avec cette adresse :
+          <div class="code"><code id="siri-url"></code><button class="secondaire" data-copie="siri-url">Copier</button></div>
+          Déplie l'action et choisis la méthode <b>POST</b>.</li>
+        <li>Dans « En-têtes », ajoute la clé <b>apikey</b> avec cette valeur :
+          <div class="code"><code id="siri-cle"></code><button class="secondaire" data-copie="siri-cle">Copier</button></div></li>
+        <li>Dans « Corps de la requête » (JSON), ajoute un champ texte <b>texte</b> avec la variable « Texte dicté », puis un champ texte <b>jeton</b> avec ta valeur personnelle :
+          <div class="code"><code id="siri-jeton"></code><button class="secondaire" data-copie="siri-jeton">Copier</button></div></li>
+        <li><b>Énoncer le texte</b>, avec la variable « Contenu de l'URL ».</li>
+      </ol>
+      <p>Nomme le raccourci <b>Liste de courses</b>. Dis ensuite « Dis Siri, liste de courses », puis « du riz ». Si Siri ouvre Rappels à la place, renomme-le « Courses maison ».</p>
+      <p>Garde ton jeton pour toi : il permet d'ajouter des articles à la liste. <button id="nouveau-jeton" class="lien">En créer un nouveau</button></p>
+
+      <h2>Ajouter avec Google</h2>
+      <p>Installe d'abord l'appli depuis Chrome (menu ⋮, « Ajouter à l'écran d'accueil ») et coche la case ci-dessous. Dis ensuite « Dis Google, ouvre Foyer », puis l'article quand le micro s'allume.</p>
+      <label class="coche"><input type="checkbox" id="auto-micro"> Écouter dès l'ouverture sur ce téléphone</label>
+      <p id="micro-absent" hidden>La dictée intégrée n'est pas disponible dans ce navigateur. Utilise le micro du clavier.</p>
+
+      <h2>Compte</h2>
+      <button class="secondaire" data-deconnexion>Se déconnecter</button>
+      <button class="lien danger" id="quitter">Quitter le foyer</button>
+    </section>
+  </main>
+  <nav aria-label="Navigation principale">
+    <button data-vue="courses"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18l-2 11H5zM8 9l3-6M16 9l-3-6"/></svg>Courses</button>
+    <button data-vue="calendrier"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 2v5M16 2v5"/></svg>Calendrier</button>
+    <button data-vue="reglages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>Réglages</button>
+  </nav>
+</div>
+
+<dialog id="d-evt">
+  <form id="f-evt">
+    <h2 id="evt-titre">Nouvel événement</h2>
+    <label>Titre<input name="titre" maxlength="120" required></label>
+    <div class="deux">
+      <label>Jour<input name="jour" type="date" required></label>
+      <label>Heure (facultatif)<input name="heure" type="time"></label>
+    </div>
+    <label>Répétition<select name="repetition"><option value="aucune">Jamais</option><option value="semaine">Chaque semaine</option><option value="mois">Chaque mois</option><option value="annee">Chaque année</option></select></label>
+    <label>Note<textarea name="note" rows="2" maxlength="500"></textarea></label>
+    <div class="actions"><button type="button" class="lien danger" id="suppr-evt">Supprimer</button><button type="button" class="secondaire" id="annuler-evt">Annuler</button><button class="principal">Enregistrer</button></div>
+  </form>
+</dialog>
+<div id="message" role="status" aria-live="polite"></div>
+<script src="vendor/supabase.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

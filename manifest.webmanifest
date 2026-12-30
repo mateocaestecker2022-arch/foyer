@@ -1,0 +1,12 @@
+{
+  "name": "Foyer", "short_name": "Foyer", "lang": "fr",
+  "description": "Calendrier et liste de courses partagés",
+  "id": "./", "start_url": "./", "scope": "./", "display": "standalone",
+  "background_color": "#f6f4ee", "theme_color": "#f6f4ee",
+  "icons": [
+    { "src": "icons/192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [{ "name": "Dicter un article", "url": "./?ecouter=1", "icons": [{ "src": "icons/192.png", "sizes": "192x192" }] }]
+}
