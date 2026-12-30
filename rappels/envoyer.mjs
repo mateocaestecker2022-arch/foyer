@@ -30,7 +30,7 @@ export async function envoyer({ rpc, pousser, secret }) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { default: webpush } = await import('web-push');
+  const webpush = await import('web-push');
   const fenetre = {};
   new Function('window', readFileSync(new URL('../config.js', import.meta.url), 'utf8'))(fenetre);
   const { url, cle, vapid } = fenetre.FOYER;

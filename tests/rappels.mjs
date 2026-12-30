@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { createECDH, randomBytes } from 'node:crypto';
 import { base, A, B, C } from './pg.mjs';
 import { envoyer, message } from '../rappels/envoyer.mjs';
 const { db, en } = await base();
@@ -70,4 +71,10 @@ await jouer('notificationclick', { notification });
 assert.deepEqual(vu.slice(1), ['https://x.io/foyer/?jour=2027-01-02', 'focus']);
 page.navigate = async () => { throw new Error(); }; await jouer('notificationclick', { notification });
 assert.deepEqual(vu.at(-1), ['ouvre', 'https://x.io/foyer/?jour=2027-01-02']);
+
+// La vraie bibliothèque d'envoi, chargée comme dans envoyer.mjs : signature et chiffrement, sans réseau.
+const webpush = await import('web-push'), ecdh = createECDH('prime256v1'), cles = webpush.generateVAPIDKeys();
+webpush.setVapidDetails('https://x.io/', cles.publicKey, cles.privateKey);
+const envoi = webpush.generateRequestDetails({ endpoint: tel('z'), keys: { p256dh: ecdh.generateKeys('base64url'), auth: randomBytes(16).toString('base64url') } }, JSON.stringify(m), { TTL: 60, urgency: 'high' });
+assert.match(envoi.headers.Authorization, /^vapid t=/); assert.ok(envoi.body.length > 100); assert.equal(typeof webpush.sendNotification, 'function');
 console.log('Rappels : OK');
